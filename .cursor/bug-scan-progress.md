@@ -1,21 +1,38 @@
 # Bug scan progress
 
-Last scanned: session / server / client / transport (2026-07-11)
+Last scanned: core (2026-07-25)
 
 ## Modules
 
 - [x] core — Memory, logging, errors, buffer
-- [x] handshake — C0/C1/C2 ↔ S0/S1/S2
-- [x] chunk — Chunk reader/writer/state
-- [x] message — Message reassembly, control, commands
-- [x] amf — AMF0 + AMF3
-- [x] flv — Audio/video/script tags
-- [x] ertmp — E-RTMP v1/v2 extensions
-- [x] session — State machine, publish/play flows
-- [x] server — Server listener
-- [x] client — Outbound client
+- [ ] handshake — C0/C1/C2 ↔ S0/S1/S2
+- [ ] chunk — Chunk reader/writer/state
+- [ ] message — Message reassembly, control, commands
+- [ ] amf — AMF0 + AMF3
+- [ ] flv — Audio/video/script tags
+- [ ] ertmp — E-RTMP v1/v2 extensions
+- [ ] session — State machine, publish/play flows
+- [ ] server — Server listener
+- [ ] client — Outbound client
 
-All modules in the module layout have now had at least one full pass.
+## Findings (2026-07-25 core pass)
+
+- Reviewed `src/alloc.rs`, `src/buffer.rs`, `src/bytes.rs`, `src/log.rs`,
+  `src/types.rs`, and `src/net.rs` in full. Traced caller chains into
+  handshake, chunk, message/control, client, and server for buffer caps,
+  `ntoh*` indexing, `split_host_port` edge cases (IPv6 bracketed/unbracketed,
+  empty host wildcard), allocator overflow guard, unowned-buffer growth
+  refusal, log callback snapshot/deadlock avoidance, and recv-buffer staging
+  caps enforced above core in session/client.
+- `alloc` module is not wired into the Rust tree (no callers); hooks and
+  `calloc` overflow guard are correct for future FFI use.
+- `bytes::ntoh24/ntoh32/ntoh16` remain unchecked low-level primitives; all
+  production call sites in handshake/chunk/message pre-validate slice lengths
+  before calling (control decoders gained explicit guards in the 2026-07-02 pass).
+- `Buffer::from_static` is unused dead API (copies data, marks `owned=false`);
+  not reachable from production paths.
+- `cargo test --lib --no-default-features`: 292 passed.
+- **No critical bugs found in core.**
 
 ## Findings (2026-07-11 session/server/client/transport pass)
 
