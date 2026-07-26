@@ -1,21 +1,31 @@
 # Bug scan progress
 
-Last scanned: session / server / client / transport (2026-07-11)
+Last scanned: core (2026-07-26)
 
 ## Modules
 
 - [x] core — Memory, logging, errors, buffer
-- [x] handshake — C0/C1/C2 ↔ S0/S1/S2
-- [x] chunk — Chunk reader/writer/state
-- [x] message — Message reassembly, control, commands
-- [x] amf — AMF0 + AMF3
-- [x] flv — Audio/video/script tags
-- [x] ertmp — E-RTMP v1/v2 extensions
-- [x] session — State machine, publish/play flows
-- [x] server — Server listener
-- [x] client — Outbound client
+- [ ] handshake — C0/C1/C2 ↔ S0/S1/S2
+- [ ] chunk — Chunk reader/writer/state
+- [ ] message — Message reassembly, control, commands
+- [ ] amf — AMF0 + AMF3
+- [ ] flv — Audio/video/script tags
+- [ ] ertmp — E-RTMP v1/v2 extensions
+- [ ] session — State machine, publish/play flows
+- [ ] server — Server listener
+- [ ] client — Outbound client
 
-All modules in the module layout have now had at least one full pass.
+## Findings (2026-07-26 core pass)
+
+- Reviewed `src/alloc.rs`, `src/buffer.rs`, `src/bytes.rs`, `src/log.rs`,
+  `src/types.rs`, and `src/net.rs` in full. Traced caller chains for
+  `Buffer::write`/`read`/`reset` caps, `lrtmp2_calloc` overflow guard,
+  unowned-buffer growth refusal, `split_host_port` IPv4/IPv6/bracketed forms,
+  log callback snapshot (no deadlock on re-entrant logging), and
+  `ntoh16`/`ntoh24`/`ntoh32` length assumptions (all current callers guard
+  slice lengths before indexing). `alloc` hooks are unused in the Rust tree
+  but the overflow/calloc paths are correct. `cargo test --lib
+  --no-default-features`: 296 passed. No critical bugs found.
 
 ## Findings (2026-07-11 session/server/client/transport pass)
 
